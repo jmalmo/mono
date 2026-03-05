@@ -102,12 +102,9 @@ describe('write', () => {
         // The chunk data should always be there.
         expect(await kvw.get(kd)).toEqual(c.data);
 
-        // The chunk meta should only be there if there were refs.
-        if (refs.length === 0) {
-          expect(await kvw.has(km)).toBe(false);
-        } else {
-          expect(await kvw.get(km)).toEqual(c.meta);
-        }
+        // The chunk meta should always be there (even for empty refs)
+        // to ensure missing meta reliably indicates corruption.
+        expect(await kvw.get(km)).toEqual(c.meta);
       });
     };
 

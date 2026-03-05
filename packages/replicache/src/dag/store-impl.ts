@@ -136,19 +136,19 @@ export class WriteImpl
     const {hash, data, meta} = c;
     // We never want to write temp hashes to the underlying store.
     this.assertValidHash(hash);
-    const key = chunkDataKey(hash);
-    // Commit contains InternalValue and Hash which are opaque types.
-    const p1 = this._tx.put(key, data as ReadonlyJSONValue);
-    let p2;
-    if (meta.length > 0) {
-      for (const h of meta) {
-        this.assertValidHash(h);
-      }
-      p2 = this._tx.put(chunkMetaKey(hash), meta);
+    for (const h of meta) {
+      this.assertValidHash(h);
     }
+    // Always write meta (even when empty) so that missing meta reliably
+    // indicates corruption rather than being ambiguous with leaf nodes.
+    // Both writes land atomically when the KV transaction commits. The
+    // sequential ordering is a defensive preference: if a non-conforming
+    // backend ever exposed partial writes, meta-without-data is safer
+    // than data-without-meta (the latter silently appears as a leaf node).
+    await this._tx.put(chunkMetaKey(hash), meta);
+    // Commit contains InternalValue and Hash which are opaque types.
+    await this._tx.put(chunkDataKey(hash), data as ReadonlyJSONValue);
     this.#putChunks.add(hash);
-    await p1;
-    await p2;
   }
 
   setHead(name: string, hash: Hash): Promise<void> {

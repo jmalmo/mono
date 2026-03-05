@@ -43,8 +43,8 @@ export class Chunk<V = unknown> {
   readonly data: V;
 
   /**
-   * Meta is an array of refs. If there are no refs we do not write a meta
-   * chunk.
+   * Meta is an array of refs (edges to child chunks). Always persisted,
+   * even when empty, so that missing meta reliably indicates corruption.
    */
   readonly meta: Refs;
 
